@@ -1,0 +1,932 @@
+{
+  "info": {
+    "_postman_id": "c6cfd5d1-1453-47a9-847a-9777f26c20f2",
+    "name": "Spreadsheet API - Full Verification + Docs",
+    "description": "Full verification for implemented HTTP APIs.\n\nFlow: health -> auth -> docs -> tables -> columns/options -> rows(single+batch) -> upload -> users -> cleanup.\n\nNotes:\n1) Set environment `baseUrl`.\n2) For upload APIs, set `uploadFilePath` and `avatarFilePath` to real local files.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "description": "Health check endpoint.\n\nExpected: 200",
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('health 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "POST /api/auth/register",
+          "request": {
+            "method": "POST",
+            "description": "Register user.\n\nBody:\n- email: string\n- password: string\n- name: string\n\nSaves: accessToken, refreshToken",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"name\": \"{{name}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.environment.set('email', `test_${ts}@example.com`);",
+                  "pm.environment.set('name', 'Postman User');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('register 200', function () { pm.response.to.have.status(200); });",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('accessToken', r.data.access_token);",
+                  "pm.environment.set('refreshToken', r.data.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/login",
+          "request": {
+            "method": "POST",
+            "description": "Login with email + password.\n\nSaves: accessToken, refreshToken",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('accessToken', r.data.access_token);",
+                  "pm.environment.set('refreshToken', r.data.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/auth/refresh",
+          "request": {
+            "method": "POST",
+            "description": "Refresh access token.\n\nBody:\n- refresh_token: string",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('accessToken', r.data.access_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/auth/me",
+          "request": {
+            "method": "GET",
+            "description": "Get current user profile.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Documents",
+      "item": [
+        {
+          "name": "POST /api/docs",
+          "request": {
+            "method": "POST",
+            "description": "Create document with default table.\n\nBody:\n- name?: string\n- icon?: string\n\nSaves: docId, tableId",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Flow {{email}}\",\n  \"icon\": \"doc\"\n}"
+            },
+            "url": "{{baseUrl}}/api/docs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('docId', r.data.document.id);",
+                  "pm.environment.set('tableId', r.data.tables[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/docs",
+          "request": {
+            "method": "GET",
+            "description": "List docs with pagination.\n\nQuery:\n- page\n- pageSize",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/docs?page=1&pageSize=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/docs/{{docId}}",
+          "request": {
+            "method": "GET",
+            "description": "Get doc detail and all tables.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/docs/{{docId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/docs/{{docId}}",
+          "request": {
+            "method": "PUT",
+            "description": "Update document name/icon.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Flow Updated\",\n  \"icon\": \"lab\"\n}"
+            },
+            "url": "{{baseUrl}}/api/docs/{{docId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Tables & Columns",
+      "item": [
+        {
+          "name": "GET /api/docs/{{docId}}/tables",
+          "request": {
+            "method": "GET",
+            "description": "List tables in a document.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/docs/{{docId}}/tables"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/docs/{{docId}}/tables",
+          "request": {
+            "method": "POST",
+            "description": "Create second table for delete-table validation.\n\nBody:\n- name?: string\n\nSaves: secondTableId",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Secondary\"\n}"
+            },
+            "url": "{{baseUrl}}/api/docs/{{docId}}/tables"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('secondTableId', r.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT add col_text",
+          "request": {
+            "method": "PUT",
+            "description": "Add text column.\n\nBody fields:\n- action: addColumn\n- column.id/name/type/width/frozen",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"addColumn\",\n  \"column\": {\n    \"id\": \"{{colTextId}}\",\n    \"name\": \"Text\",\n    \"type\": \"text\",\n    \"width\": 200,\n    \"frozen\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/docs/{{docId}}/tables/{{tableId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT add col_number",
+          "request": {
+            "method": "PUT",
+            "description": "Add number column.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"addColumn\",\n  \"column\": {\n    \"id\": \"{{colNumberId}}\",\n    \"name\": \"Number\",\n    \"type\": \"number\",\n    \"width\": 140,\n    \"frozen\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/docs/{{docId}}/tables/{{tableId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT add col_checkbox",
+          "request": {
+            "method": "PUT",
+            "description": "Add checkbox column.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"addColumn\",\n  \"column\": {\n    \"id\": \"{{colCheckboxId}}\",\n    \"name\": \"Checkbox\",\n    \"type\": \"checkbox\",\n    \"width\": 120,\n    \"frozen\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/docs/{{docId}}/tables/{{tableId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/tables/{{tableId}}/columns/{{colTextId}}/options (expect 400)",
+          "request": {
+            "method": "GET",
+            "description": "Get options for a column.\n\nFor non-select/non-multiSelect, backend returns 400 by design.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/columns/{{colTextId}}/options"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(400);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/docs/{{docId}}/tables/{{secondTableId}}",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete second table.\n\nNote: cannot delete the last remaining table in a document.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/docs/{{docId}}/tables/{{secondTableId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Rows",
+      "item": [
+        {
+          "name": "POST /api/tables/{{tableId}}/rows",
+          "request": {
+            "method": "POST",
+            "description": "Create single row.\n\nBody:\n- data: object (key = columnId)",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"{{colTextId}}\": \"hello\",\n    \"{{colNumberId}}\": 123,\n    \"{{colCheckboxId}}\": true\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('rowId', r.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/tables/{{tableId}}/rows",
+          "request": {
+            "method": "GET",
+            "description": "List rows with pagination.\n\nQuery:\n- page\n- pageSize",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows?page=1&pageSize=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/tables/{{tableId}}/rows/{{rowId}}",
+          "request": {
+            "method": "PUT",
+            "description": "Update single row.\n\nBody:\n- data: partial fields to patch",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"{{colTextId}}\": \"updated\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows/{{rowId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/tables/{{tableId}}/rows/batch",
+          "request": {
+            "method": "POST",
+            "description": "Batch create rows.\n\nBody:\n- rows: [{data:{...}}, ...]\n\nSaves: batchRowId (first row)",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rows\": [\n    { \"data\": { \"{{colTextId}}\": \"b1\", \"{{colNumberId}}\": 1, \"{{colCheckboxId}}\": false } },\n    { \"data\": { \"{{colTextId}}\": \"b2\", \"{{colNumberId}}\": 2, \"{{colCheckboxId}}\": true } }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows/batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('batchRowId', r.data.rows[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/tables/{{tableId}}/rows/batch",
+          "request": {
+            "method": "PUT",
+            "description": "Batch update rows.\n\nBody:\n- rowIds: string[]\n- data: object",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rowIds\": [\"{{rowId}}\"],\n  \"data\": {\n    \"{{colTextId}}\": \"batch_updated\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows/batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/tables/{{tableId}}/rows/batch",
+          "request": {
+            "method": "DELETE",
+            "description": "Batch delete rows.\n\nBody:\n- rowIds: string[]",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rowIds\": [\"{{rowId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows/batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/tables/{{tableId}}/rows (for single delete)",
+          "request": {
+            "method": "POST",
+            "description": "Create a row dedicated to single-row delete test.\n\nSaves: deleteRowId",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"{{colTextId}}\": \"to_delete\",\n    \"{{colNumberId}}\": 999,\n    \"{{colCheckboxId}}\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.environment.set('deleteRowId', r.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/tables/{{tableId}}/rows/{{deleteRowId}}",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete single row by rowId.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/tables/{{tableId}}/rows/{{deleteRowId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Upload",
+      "item": [
+        {
+          "name": "POST /api/upload",
+          "request": {
+            "method": "POST",
+            "description": "Upload general file.\n\nForm-data:\n- file: File (required)\n\nSet env var `uploadFilePath` to a real local path (e.g. E:/tmp/demo.txt).",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "{{uploadFilePath}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/upload"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.expect(r.data.url).to.be.a('string');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/upload/avatar",
+          "request": {
+            "method": "POST",
+            "description": "Upload avatar image and update user.avatar.\n\nForm-data:\n- file: image file (required, <= 2MB)\n\nSet env var `avatarFilePath` to a real image path.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "{{avatarFilePath}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/upload/avatar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "const r = pm.response.json();",
+                  "pm.expect(r.code).to.eql(0);",
+                  "pm.expect(r.data.url).to.be.a('string');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Users",
+      "item": [
+        {
+          "name": "GET /api/users/search?q=test&limit=10",
+          "request": {
+            "method": "GET",
+            "description": "Search users by name/email.\n\nQuery:\n- q: keyword\n- limit?: number",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/search?q=test&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "99 - Cleanup",
+      "item": [
+        {
+          "name": "DELETE /api/docs/{{docId}}",
+          "request": {
+            "method": "DELETE",
+            "description": "Final cleanup: delete test document and dependent data.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/docs/{{docId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().code).to.eql(0);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
