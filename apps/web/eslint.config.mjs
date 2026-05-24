@@ -8,6 +8,18 @@ export default [
   {
     ignores: ['dist/**', 'build/**', 'coverage/**', 'node_modules/**'],
   },
+  {
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        document: 'readonly',
+        localStorage: 'readonly',
+        navigator: 'readonly',
+        sessionStorage: 'readonly',
+        window: 'readonly',
+      },
+    },
+  },
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
   {

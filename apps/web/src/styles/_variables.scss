@@ -1,0 +1,90 @@
+// -----------------------------------------------------------------------------
+// 设计令牌（Design Tokens）
+// 颜色/间距/字号/圆角/阴影/断点的唯一来源。
+// 约定：组件样式优先消费 token，避免硬编码数值。
+// -----------------------------------------------------------------------------
+
+// 主字体栈：Inter 优先，系统字体兜底。
+$font-family-sans:
+  'Inter',
+  -apple-system,
+  BlinkMacSystemFont,
+  'Segoe UI',
+  'PingFang SC',
+  'Microsoft YaHei',
+  Helvetica,
+  Arial,
+  sans-serif;
+
+// 品牌与语义色（基于 DESIGN.md，偏文档化极简风）。
+// 约定：主紫色仅用于主 CTA，不用于大面积背景。
+$color-primary: #7c3aed;
+$color-primary-pressed: #6d28d9;
+$color-primary-deep: #5b21b6;
+
+// 中性色表面与边框体系。
+$color-canvas: #ffffff;
+$color-surface: #f7f7f5;
+$color-surface-soft: #fafaf9;
+$color-hairline: #e7e5e4;
+$color-hairline-soft: #efedea;
+$color-hairline-strong: #d6d3d1;
+
+// 文本层级色。
+$color-ink-deep: #111111;
+$color-ink: #191919;
+$color-charcoal: #2c2c2c;
+$color-slate: #57534e;
+$color-steel: #78716c;
+$color-stone: #a8a29e;
+$color-muted: #b3b3b3;
+$color-on-dark: #ffffff;
+
+// 语义反馈色。
+$color-success: #22c55e;
+$color-warning: #f59e0b;
+$color-error: #dc2626;
+
+// 装饰性色块（用于柔和卡片/标签）。
+$color-tint-peach: #fff3ea;
+$color-tint-rose: #fff1f4;
+$color-tint-mint: #edfdf3;
+$color-tint-lavender: #f4efff;
+$color-tint-sky: #eef7ff;
+$color-tint-yellow: #fff9dc;
+
+// 字号体系。
+// 约定：业务页优先 body-md/body-sm，超大展示字号保留给营销/hero 场景。
+$text-hero: 72px;
+$text-h1: 48px;
+$text-h2: 36px;
+$text-h3: 28px;
+$text-h4: 22px;
+$text-h5: 18px;
+$text-body-md: 16px;
+$text-body-sm: 14px;
+$text-caption: 13px;
+
+// 间距体系（4px 基准节奏，8px 主增量）。
+$space-xxs: 4px;
+$space-xs: 8px;
+$space-sm: 12px;
+$space-md: 16px;
+$space-lg: 20px;
+$space-xl: 24px;
+$space-2xl: 32px;
+$space-3xl: 40px;
+$space-section: 64px;
+
+// 圆角体系：控件用 md，卡片用 lg。
+$radius-xs: 4px;
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+$radius-full: 9999px;
+
+// 阴影层级。
+$shadow-subtle: rgba(15, 15, 15, 0.04) 0 1px 2px;
+$shadow-card: rgba(15, 15, 15, 0.08) 0 4px 12px;
+$shadow-modal: rgba(15, 15, 15, 0.16) 0 16px 48px -8px;

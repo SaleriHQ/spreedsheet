@@ -67,6 +67,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		Email:    email,
 		Password: string(hashedPassword),
 		Name:     strings.TrimSpace(req.Name),
+		Avatar:   "/uploads/avatars/default.png",
 	}
 
 	if err := db.GetDB().Create(&user).Error; err != nil {
